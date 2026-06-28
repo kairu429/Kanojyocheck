@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>運命の診断 - 広告体験</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .skip-btn:disabled { background-color: #cbd5e1; cursor: not-allowed; }
+        /* 幻の演出用 */
+        .flash-out { animation: fadeOut 0.5s ease-out forwards; }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-sm bg-white rounded-xl shadow-lg p-6 text-center overflow-hidden">
+        
+        <!-- 画面1: スタート -->
+        <div id="screen-start" class="space-y-6 fade-in">
+            <h1 class="text-2xl font-bold text-gray-800">運命の相手を診断</h1>
+            <p class="text-gray-600 text-sm">あなたの運命の相手を確認するには、15個の広告を確認してください。</p>
+            <button onclick="startAdLoop()" class="w-full bg-blue-600 text-white py-4 rounded-lg font-bold hover:bg-blue-700 transition shadow-md">
+                結果をみる
+            </button>
+        </div>
+
+        <!-- 画面2: 広告表示 -->
+        <div id="screen-ad" class="hidden space-y-4 fade-in">
+            <div class="flex justify-between items-center mb-2">
+                <h2 id="ad-title" class="text-xs font-bold text-gray-400 uppercase tracking-widest">Sponsored (1/15)</h2>
+            </div>
+            
+            <div id="ad-container" class="w-full h-64 bg-gray-50 rounded-lg flex flex-col items-center justify-center border border-gray-200 p-2 relative overflow-hidden">
+                <div id="ad-loader" class="absolute inset-0 flex items-center justify-center bg-white z-10">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                </div>
+                <img id="ad-image" src="" alt="広告画像" class="h-40 w-full object-contain rounded-lg">
+                <p id="ad-product-name" class="text-gray-800 font-bold mt-2 text-sm truncate w-full px-2"></p>
+            </div>
+
+            <button id="next-ad-btn" onclick="nextAd()" disabled class="skip-btn w-full bg-blue-600 text-white py-3 rounded-lg font-bold transition">
+                <span id="btn-text">5秒後にスキップ</span>
+            </button>
+        </div>
+
+        <!-- 画面3: アンケート -->
+        <div id="screen-survey" class="hidden space-y-6 fade-in">
+            <h2 class="text-xl font-bold text-gray-800">最後の質問</h2>
+            <p class="text-gray-600 text-sm">広告をすべて見終わりました。今の気分はどうですか？</p>
+            <div class="space-y-3">
+                <button onclick="showFinal()" class="w-full bg-blue-50 text-blue-700 py-3 rounded-lg font-bold border border-blue-200 hover:bg-blue-100 transition">最高！</button>
+                <button onclick="showFinal()" class="w-full bg-gray-50 text-gray-700 py-3 rounded-lg font-bold border border-gray-200 hover:bg-gray-100 transition">まあまあ</button>
+            </div>
+        </div>
+
+        <!-- 画面4: 幻の表示 -->
+        <div id="screen-final" class="hidden space-y-6 fade-in">
+            <div id="final-content" class="space-y-4">
+                <div class="text-6xl my-8 animate-bounce">💖</div>
+                <h3 class="text-2xl font-black text-gray-900">彼女が！！！！！！！！</h3>
+                <h3 class="text-3xl font-black text-pink-600">います</h3>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentAd = 1;
+        const totalAds = 15;
+        let countdown = 5;
+        let timerInterval = null;
+
+        function showScreen(screenId) {
+            document.querySelectorAll('#app > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function startAdLoop() {
+            showScreen('screen-ad');
+            loadAdContent();
+        }
+
+        async function loadAdContent() {
+            document.getElementById('ad-title').innerText = `Sponsored (${currentAd}/${totalAds})`;
+            const loader = document.getElementById('ad-loader');
+            const img = document.getElementById('ad-image');
+            const name = document.getElementById('ad-product-name');
+            const btn = document.getElementById('next-ad-btn');
+            const btnText = document.getElementById('btn-text');
+
+            btn.disabled = true;
+            countdown = 5;
+            btnText.innerText = `${countdown}秒後にスキップ`;
+            loader.classList.remove('hidden');
+
+            try {
+                // DummyJSON API usage
+                const response = await fetch(`https://dummyjson.com/products/${Math.floor(Math.random() * 30) + 1}`);
+                const data = await response.json();
+                img.src = data.thumbnail;
+                name.innerText = data.title;
+            } catch (error) {
+                name.innerText = "おすすめ商品";
+                img.src = "https://placehold.co/200x200/e2e8f0/64748b?text=Ad";
+            } finally {
+                loader.classList.add('hidden');
+            }
+
+            timerInterval = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    btnText.innerText = `${countdown}秒後にスキップ`;
+                } else {
+                    btnText.innerText = "スキップ";
+                    btn.disabled = false;
+                    clearInterval(timerInterval);
+                }
+            }, 1000);
+        }
+
+        function nextAd() {
+            if (currentAd < totalAds) {
+                currentAd++;
+                loadAdContent();
+            } else {
+                showScreen('screen-survey');
+            }
+        }
+
+        function showFinal() {
+            showScreen('screen-final');
+            
+            // 約0.5秒(30フレーム)後に消す処理
+            setTimeout(() => {
+                const content = document.getElementById('final-content');
+                content.classList.add('flash-out');
+                
+                setTimeout(() => {
+                    content.innerHTML = `<p class="text-gray-400 italic">...消えてしまった</p>`;
+                    content.classList.remove('flash-out');
+                    content.style.opacity = "1";
+                }, 500);
+            }, 500);
+        }
+    </script>
+</body>
+</html>
